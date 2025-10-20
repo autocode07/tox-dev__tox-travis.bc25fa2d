@@ -84,20 +84,9 @@ def after_config_matches(envlist, ini):
         return False  # Never wait if it's not configured
 
     if 'toxenv' in section:
-        required = set(split_env(section['toxenv']))
         actual = set(envlist)
         if required - actual:
             return False
-
-    # Translate travis requirements to env requirements
-    env_requirements = [
-        (TRAVIS_FACTORS[factor], value) for factor, value
-        in parse_dict(section.get('travis', '')).items()
-        if factor in TRAVIS_FACTORS
-    ] + [
-        (name, value) for name, value
-        in parse_dict(section.get('env', '')).items()
-    ]
 
     return all([
         os.environ.get(name) == value
