@@ -86,7 +86,7 @@ def after_config_matches(envlist, ini):
     if 'toxenv' in section:
         required = set(split_env(section['toxenv']))
         actual = set(envlist)
-        if required - actual:
+        if actual - required:
             return False
 
     # Translate travis requirements to env requirements
