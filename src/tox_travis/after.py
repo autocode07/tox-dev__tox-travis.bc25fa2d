@@ -54,13 +54,6 @@ def travis_after(envlist, ini):
     build_id = os.environ.get('TRAVIS_BUILD_ID')
     job_number = os.environ.get('TRAVIS_JOB_NUMBER')
 
-    try:
-        polling_interval = int(os.environ.get('TRAVIS_POLLING_INTERVAL', 5))
-    except ValueError:
-        print('Invalid polling interval given: {0}'.format(
-            repr(os.environ.get('TRAVIS_POLLING_INTERVAL'))), file=sys.stderr)
-        sys.exit(INVALID_POLLING_INTERVAL)
-
     if not all([api_url, build_id, job_number]):
         print('Required Travis environment not given.', file=sys.stderr)
         sys.exit(INCOMPLETE_TRAVIS_ENVIRONMENT)
