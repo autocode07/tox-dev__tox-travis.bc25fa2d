@@ -105,35 +105,73 @@ def after_config_matches(envlist, ini):
     ])
 
 
-def get_job_statuses(github_token, api_url, build_id,
-                     polling_interval, job_number):
+def get_job_statuses(github_token, api_url, build_id, polling_interval,
+    job_number):
     """Wait for all the travis jobs to complete.
 
     Once the other jobs are complete, return a list of booleans,
     indicating whether or not the job was successful. Ignore jobs
     marked "allow_failure".
     """
-    auth = get_json('{api_url}/auth/github'.format(api_url=api_url),
-                    data={'github_token': github_token})['access_token']
-
+    # Get build information
+    build_url = '{}/builds/{}'.format(api_url.rstrip('/'), build_id)
+    
     while True:
-        build = get_json('{api_url}/builds/{build_id}'.format(
-            api_url=api_url, build_id=build_id), auth=auth)
-        jobs = [job for job in build['jobs']
-                if job['number'] != job_number
-                and not job['allow_failure']]  # Ignore allowed failures
-        if all(job['finished_at'] for job in jobs):
-            break  # All the jobs have completed
-        elif any(job['state'] != 'passed'
-                 for job in jobs if job['finished_at']):
-            break  # Some required job that finished did not pass
-
-        print('Waiting for jobs to complete: {job_numbers}'.format(
-            job_numbers=[job['number'] for job in jobs
-                         if not job['finished_at']]))
+        build_data = get_json(build_url, auth=github_token)
+        
+        if 'jobs' not in build_data:
+            time.sleep(polling_interval)
+            continue
+            
+        jobs = build_data['jobs']
+        all_finished = True
+        job_results = []
+        
+        for job in jobs:
+            # Skip jobs marked as allow_failure
+            if job.get('allow_failure', False):
+                continue
+                
+            job_state = job.get('state', '')
+            
+            # Check if job is still running
+            if job_state in ['created', 'queued', 'received', 'started']:
+                all_finished = False
+                break
+            elif job_state in ['passed']:
+                job_results.append(True)
+            elif job_state in ['failed', 'errored', 'canceled']:
+                job_results.append(False)
+        
+        if all_finished:
+            return job_results
+            
         time.sleep(polling_interval)
 
-    return [job['state'] == 'passed' for job in jobs]
+
+def get_json(url, auth=None, data=None):
+    """Make a GET request, and return the response as parsed JSON."""
+    request = urllib2.Request(url)
+    
+    if auth:
+        request.add_header('Authorization', 'token {}'.format(auth))
+    
+    request.add_header('User-Agent', 'tox-travis')
+    request.add_header('Accept', 'application/vnd.travis-ci.2+json')
+    
+    if data:
+        request.add_header('Content-Type', 'application/json')
+        if isinstance(data, dict):
+            data = json.dumps(data).encode('utf-8')
+        request.data = data
+    
+    response = urllib2.urlopen(request)
+    content = response.read()
+    
+    if hasattr(content, 'decode'):
+        content = content.decode('utf-8')
+    
+    return json.loads(content)
 
 
 def get_json(url, auth=None, data=None):
