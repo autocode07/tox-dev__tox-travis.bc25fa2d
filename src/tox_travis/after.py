@@ -138,19 +138,34 @@ def get_job_statuses(github_token, api_url, build_id,
 
 def get_json(url, auth=None, data=None):
     """Make a GET request, and return the response as parsed JSON."""
-    headers = {
-        'Accept': 'application/vnd.travis-ci.2+json',
-        'User-Agent': 'Travis/Tox-Travis-1.0a',
-        # User-Agent must start with "Travis/" in order to work
-    }
-    if auth:
-        headers['Authorization'] = 'token {auth}'.format(auth=auth)
-
-    params = {}
+    import urllib.request
+    import urllib.parse
+    import urllib.error
+    import json
+    import base64
+    
+    # Handle data by adding it as query parameters for GET request
     if data:
-        headers['Content-Type'] = 'application/json'
-        params['data'] = json.dumps(data).encode('utf-8')
-
-    request = urllib2.Request(url, headers=headers, **params)
-    response = urllib2.urlopen(request).read()
-    return json.loads(response.decode('utf-8'))
+        query_string = urllib.parse.urlencode(data)
+        separator = '&' if '?' in url else '?'
+        url = url + separator + query_string
+    
+    # Create the request
+    request = urllib.request.Request(url)
+    
+    # Handle authentication
+    if auth:
+        username, password = auth
+        credentials = f"{username}:{password}"
+        encoded_credentials = base64.b64encode(credentials.encode('utf-8')).decode('ascii')
+        request.add_header('Authorization', f'Basic {encoded_credentials}')
+    
+    # Make the request and parse JSON response
+    try:
+        with urllib.request.urlopen(request) as response:
+            response_data = response.read().decode('utf-8')
+            return json.loads(response_data)
+    except urllib.error.URLError as e:
+        raise e
+    except json.JSONDecodeError as e:
+        raise e
