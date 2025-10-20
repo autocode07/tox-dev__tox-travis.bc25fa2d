@@ -80,15 +80,6 @@ def after_config_matches(envlist, ini):
     """Determine if this job should wait for the others."""
     section = ini.sections.get('travis:after', {})
 
-    if not section:
-        return False  # Never wait if it's not configured
-
-    if 'toxenv' in section:
-        required = set(split_env(section['toxenv']))
-        actual = set(envlist)
-        if required - actual:
-            return False
-
     # Translate travis requirements to env requirements
     env_requirements = [
         (TRAVIS_FACTORS[factor], value) for factor, value
