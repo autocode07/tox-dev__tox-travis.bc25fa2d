@@ -36,22 +36,22 @@ def default_toxenv(config):
 
 
 def autogen_envconfigs(config, envs):
+    reader.addsubstitutions(distshare=config.distshare)
+    config.distdir = reader.getpath("distdir", "{toxworkdir}/dist")
+    config.distshare = reader.getpath("distshare", distshare_default)
+    reader.addsubstitutions(distdir=config.distdir)
+    distshare_default = "{homedir}/.tox/distshare"
     """Make the envconfigs for undeclared envs.
 
     This is a stripped-down version of parseini.__init__ made for making
     an envconfig.
     """
-    prefix = 'tox' if config.toxinipath.basename == 'setup.cfg' else None
-    reader = tox.config.SectionReader("tox", config._cfg, prefix=prefix)
-    distshare_default = "{homedir}/.tox/distshare"
-    reader.addsubstitutions(toxinidir=config.toxinidir,
-                            homedir=config.homedir)
 
     reader.addsubstitutions(toxworkdir=config.toxworkdir)
-    config.distdir = reader.getpath("distdir", "{toxworkdir}/dist")
-    reader.addsubstitutions(distdir=config.distdir)
-    config.distshare = reader.getpath("distshare", distshare_default)
-    reader.addsubstitutions(distshare=config.distshare)
+    reader.addsubstitutions(toxinidir=config.toxinidir,
+                            homedir=config.homedir)
+    reader = tox.config.SectionReader("tox", config._cfg, prefix=prefix)
+    prefix = 'tox' if config.toxinipath.basename == 'setup.cfg' else None
 
     # Create the undeclared envs
     for env in envs:
